@@ -77,12 +77,18 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     private var dragSnapshot: Project? = null
     private var exporter: Exporter? = null
 
-    init {
-        viewModelScope.launch {
-            while (isActive) {
-                val p = player
-                if (p != null && playing) playheadMs = p.currentPosition.coerceIn(0, project.totalMs)
-                delay(33)
+    private var tickJob: Job? = null
+
+    /** Follows the player position only while playing (no busy loop when idle). */
+    private fun setPlaying(isPlaying: Boolean) {
+        playing = isPlaying
+        tickJob?.cancel()
+        if (isPlaying) {
+            tickJob = viewModelScope.launch {
+                while (isActive) {
+                    player?.let { playheadMs = it.currentPosition.coerceIn(0, project.totalMs) }
+                    delay(33)
+                }
             }
         }
     }
@@ -223,18 +229,18 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
             val cp = CompositionPlayer.Builder(ctx).build()
             cp.addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    playing = isPlaying
+                    setPlaying(isPlaying)
                 }
 
                 override fun onPlaybackStateChanged(state: Int) {
                     if (state == Player.STATE_ENDED) {
-                        playing = false
+                        setPlaying(false)
                         playheadMs = project.totalMs
                     }
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
-                    playing = false
+                    setPlaying(false)
                     if (!safePreview && project.clips.any { it.speed != 1f }) {
                         safePreview = true
                         toast = S.get("preview_safe", lang)
@@ -257,7 +263,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     private fun releasePlayer() {
         val p = player ?: return
         player = null
-        playing = false
+        setPlaying(false)
         try { p.release() } catch (_: Exception) {}
     }
 
