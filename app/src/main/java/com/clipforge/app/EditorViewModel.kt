@@ -80,7 +80,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     private var tickJob: Job? = null
 
     /** Follows the player position only while playing (no busy loop when idle). */
-    private fun setPlaying(isPlaying: Boolean) {
+    private fun updatePlaying(isPlaying: Boolean) {
         playing = isPlaying
         tickJob?.cancel()
         if (isPlaying) {
@@ -229,18 +229,18 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
             val cp = CompositionPlayer.Builder(ctx).build()
             cp.addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    setPlaying(isPlaying)
+                    updatePlaying(isPlaying)
                 }
 
                 override fun onPlaybackStateChanged(state: Int) {
                     if (state == Player.STATE_ENDED) {
-                        setPlaying(false)
+                        updatePlaying(false)
                         playheadMs = project.totalMs
                     }
                 }
 
                 override fun onPlayerError(error: PlaybackException) {
-                    setPlaying(false)
+                    updatePlaying(false)
                     if (!safePreview && project.clips.any { it.speed != 1f }) {
                         safePreview = true
                         toast = S.get("preview_safe", lang)
@@ -263,7 +263,7 @@ class EditorViewModel(app: Application) : AndroidViewModel(app) {
     private fun releasePlayer() {
         val p = player ?: return
         player = null
-        setPlaying(false)
+        updatePlaying(false)
         try { p.release() } catch (_: Exception) {}
     }
 
