@@ -2,6 +2,8 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,3 +21,13 @@ jobs:
         with:
           name: ClipForge-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+      - name: Publish APK to the apk branch
+        run: |
+          mkdir out && cp app/build/outputs/apk/debug/app-debug.apk out/ClipForge.apk
+          cd out
+          git init -q -b apk
+          git config user.email "actions@github.com"
+          git config user.name "github-actions"
+          git add ClipForge.apk
+          git commit -qm "APK from ${GITHUB_SHA}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${GITHUB_REPOSITORY}.git" apk
