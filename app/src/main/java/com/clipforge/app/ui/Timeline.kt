@@ -252,7 +252,7 @@ private fun MainLane(
                 }
                 drawText(measurer, label, Offset(x + 6.dp.toPx(), size.height - 15.dp.toPx()),
                     TextStyle(color = Color.White, fontSize = 10.sp), maxLines = 1,
-                    size = IntSize((w - 8.dp.toPx()).roundToInt().coerceAtLeast(1), 14.dp.toPx().roundToInt()))
+                    size = Size((w - 8.dp.toPx()).coerceAtLeast(1f), 14.dp.toPx()))
             }
             if (c.id == selId) {
                 drawRoundRect(Color.White, Offset(x + 1f, 1f), Size(w - 2f, size.height - 2f), r, style = Stroke(2.dp.toPx()))
@@ -371,7 +371,7 @@ private fun OverlayLaneRow(
                 val label = if (type == OverlayType.TEXT) "T  " + o.text.replace('\n', ' ') else o.emoji
                 drawText(measurer, label, Offset(x + 6.dp.toPx(), 5.dp.toPx()), TextStyle(color = Color.White, fontSize = 11.sp),
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    size = IntSize((w - 10.dp.toPx()).roundToInt().coerceAtLeast(1), (size.height - 6.dp.toPx()).roundToInt()))
+                    size = Size((w - 10.dp.toPx()).coerceAtLeast(1f), size.height - 6.dp.toPx()))
                 if (o.id == selId) {
                     drawRoundRect(Color.White, Offset(x, 0f), Size(w, size.height), CornerRadius(6.dp.toPx()), style = Stroke(2.dp.toPx()))
                     drawRoundRect(Color.White, Offset(x, 0f), Size(handlePx, size.height), CornerRadius(5f))
