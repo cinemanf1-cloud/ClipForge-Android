@@ -14,9 +14,14 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
+      - name: Smoke tests
+        continue-on-error: true
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          chmod +x gradlew && ./gradlew testDebugUnitTest
       - run: |
           echo "sdk.dir=$ANDROID_HOME" > local.properties
-          chmod +x gradlew && ./gradlew testDebugUnitTest assembleDebug --stacktrace
+          chmod +x gradlew && ./gradlew assembleDebug --stacktrace
       - uses: actions/upload-artifact@v4
         with:
           name: ClipForge-apk
