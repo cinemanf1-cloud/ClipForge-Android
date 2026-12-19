@@ -250,9 +250,8 @@ private fun MainLane(
                     if (c.filter != "none") append("✦ ")
                     append(fmtTime(c.durationMs))
                 }
-                drawText(measurer, label, Offset(x + 6.dp.toPx(), size.height - 15.dp.toPx()),
-                    TextStyle(color = Color.White, fontSize = 10.sp), maxLines = 1,
-                    size = Size((w - 8.dp.toPx()).coerceAtLeast(1f), 14.dp.toPx()))
+                safeText(measurer, label, Offset(x + 6.dp.toPx(), size.height - 15.dp.toPx()),
+                    TextStyle(color = Color.White, fontSize = 10.sp), w - 8.dp.toPx())
             }
             if (c.id == selId) {
                 drawRoundRect(Color.White, Offset(x + 1f, 1f), Size(w - 2f, size.height - 2f), r, style = Stroke(2.dp.toPx()))
@@ -369,9 +368,8 @@ private fun OverlayLaneRow(
                 val color = if (type == OverlayType.TEXT) CF.ClipText else CF.ClipSticker
                 drawRoundRect(color, Offset(x, 0f), Size(w, size.height), CornerRadius(6.dp.toPx()))
                 val label = if (type == OverlayType.TEXT) "T  " + o.text.replace('\n', ' ') else o.emoji
-                drawText(measurer, label, Offset(x + 6.dp.toPx(), 5.dp.toPx()), TextStyle(color = Color.White, fontSize = 11.sp),
-                    maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    size = Size((w - 10.dp.toPx()).coerceAtLeast(1f), size.height - 6.dp.toPx()))
+                safeText(measurer, label, Offset(x + 6.dp.toPx(), 5.dp.toPx()), TextStyle(color = Color.White, fontSize = 11.sp),
+                    w - 10.dp.toPx())
                 if (o.id == selId) {
                     drawRoundRect(Color.White, Offset(x, 0f), Size(w, size.height), CornerRadius(6.dp.toPx()), style = Stroke(2.dp.toPx()))
                     drawRoundRect(Color.White, Offset(x, 0f), Size(handlePx, size.height), CornerRadius(5f))
@@ -445,6 +443,28 @@ private suspend fun PointerInputScope.handleOverlayGestures(
 }
 
 // ------------------------------------------------------------------ drawing helpers
+/**
+ * Draws one line of text. Measured with our own constraints so it never throws when the text
+ * starts outside the canvas (DrawScope.drawText(String) crashes in that case).
+ */
+private fun DrawScope.safeText(
+    measurer: androidx.compose.ui.text.TextMeasurer,
+    text: String,
+    topLeft: Offset,
+    style: TextStyle,
+    maxWidthPx: Float,
+) {
+    if (text.isEmpty() || maxWidthPx < 4f) return
+    val layout = measurer.measure(
+        text = text,
+        style = style,
+        overflow = TextOverflow.Ellipsis,
+        softWrap = false,
+        maxLines = 1,
+        constraints = androidx.compose.ui.unit.Constraints(maxWidth = maxWidthPx.toInt()),
+    )
+    drawText(layout, topLeft = topLeft)
+}
 private fun DrawScope.drawRuler(pxPerMs: Float, totalMs: Long, measurer: androidx.compose.ui.text.TextMeasurer) {
     val steps = longArrayOf(250, 500, 1000, 2000, 5000, 10000, 15000, 30000, 60000)
     val major = steps.firstOrNull { it * pxPerMs >= 70.dp.toPx() } ?: 120000L
@@ -458,7 +478,7 @@ private fun DrawScope.drawRuler(pxPerMs: Float, totalMs: Long, measurer: android
             val s = t / 1000
             val label = if (major < 1000) String.format(java.util.Locale.US, "%d.%d", s, (t % 1000) / 100)
             else String.format(java.util.Locale.US, "%02d:%02d", s / 60, s % 60)
-            drawText(measurer, label, Offset(x + 3, 0f), TextStyle(color = CF.Muted, fontSize = 9.sp))
+            safeText(measurer, label, Offset(x + 3, 0f), TextStyle(color = CF.Muted, fontSize = 9.sp), 200f)
         } else {
             drawLine(CF.Border, Offset(x, size.height - 3.dp.toPx()), Offset(x, size.height), 1f)
         }
